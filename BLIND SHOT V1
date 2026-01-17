@@ -1,0 +1,156 @@
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+ 
+-- [Theme and Window Config]
+WindUI:AddTheme({
+    Name = "My Theme", 
+    Accent = Color3.fromRGB(255, 0, 0),
+    Background = Color3.fromHex("#101010"),
+    Outline = Color3.fromHex("#FFFFFF"),
+    Text = Color3.fromHex("#FFFFFF"),
+    Placeholder = Color3.fromHex("#7a7a7a"),
+    Button = Color3.fromHex("#52525b"),
+    Icon = Color3.fromHex("#a1a1aa"),
+})
+ 
+local Window = WindUI:CreateWindow({
+    Title = "Alternate | Blind Shot V1",
+    Icon = "eye",
+    Author = "by ForAlternativeSource",
+    Folder = "BlindShotHub",
+    Theme = "My Theme",
+    Transparent = true
+})
+ 
+-- [[ TAB 1: MAIN ]]
+local MainTab = Window:Tab({ Title = "Main", Icon = "home" })
+local MainSection = MainTab:Section({ Title = "Detection Tools" })
+ 
+_G.ShowPlayers = false
+ 
+MainSection:Toggle({
+    Title = "Show players",
+    Desc = "Neon Red Precision Lasers",
+    Value = false,
+    Callback = function(state)
+        _G.ShowPlayers = state
+    end
+})
+ 
+-- [[ TAB 2: RNG ]]
+local RngTab = Window:Tab({ Title = "Rng", Icon = "dice" })
+local RngSection = RngTab:Section({ Title = "Luck & Probability" })
+ 
+RngSection:Toggle({
+    Title = "Auto Aim Random Player",
+    Desc = "Bypass-restricted feature.",
+    Value = false,
+    Callback = function(state)
+        WindUI:Notify({ 
+            Title = "Locked", 
+            Content = "Auto Aim requires bypass scripts.", 
+            Duration = 2, 
+            Icon = "lock" 
+        })
+    end
+})
+ 
+-- [[ TAB 3: RED VS BLUE ]]
+local RvBTab = Window:Tab({ Title = "Red Vs Blue", Icon = "swords" })
+local RvBSection = RvBTab:Section({ Title = "Combat Modifiers" })
+ 
+RvBSection:Toggle({
+    Title = "Team Swap",
+    Desc = "Server-side team override.",
+    Value = false,
+    Callback = function(state)
+        WindUI:Notify({ 
+            Title = "Locked", 
+            Content = "Team Swap is restricted.", 
+            Duration = 2, 
+            Icon = "lock" 
+        })
+    end
+})
+ 
+Window:SelectTab(1)
+ 
+-- [[ CORE LOGIC LOOP ]]
+task.spawn(function()
+    local ValidParts = {
+        ["Head"] = true, ["UpperTorso"] = true, ["LowerTorso"] = true, 
+        ["Torso"] = true, ["Left Arm"] = true, ["Right Arm"] = true, 
+        ["Left Leg"] = true, ["Right Leg"] = true, ["LeftUpperArm"] = true,
+        ["RightUpperArm"] = true, ["LeftLowerArm"] = true, ["RightLowerArm"] = true,
+        ["RightHand"] = true, ["LeftHand"] = true
+    }
+ 
+    game:GetService("RunService").RenderStepped:Connect(function()
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player ~= game.Players.LocalPlayer and player.Character then
+                local char = player.Character
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+                local head = char:FindFirstChild("Head")
+                
+                local shouldRun = _G.ShowPlayers and hum and hum.Health > 0
+                
+                -- 1. ESP Highlight
+                local highlight = char:FindFirstChild("FixedESP")
+                if shouldRun then
+                    if not highlight then
+                        highlight = Instance.new("Highlight", char)
+                        highlight.Name = "FixedESP"
+                        highlight.FillTransparency = 1 
+                        highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                        highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                    end
+                    highlight.Enabled = true
+                elseif highlight then
+                    highlight.Enabled = false
+                end
+ 
+                -- 2. NEON RED LASER
+                if shouldRun and hand and head then
+                    local attStart = hand:FindFirstChild("LaserStart") or Instance.new("Attachment", hand)
+                    attStart.Name = "LaserStart"
+                    
+                    local attEnd = head:FindFirstChild("LaserEnd") or Instance.new("Attachment", head)
+                    attEnd.Name = "LaserEnd"
+                    attEnd.Position = Vector3.new(0, 0, -1000)
+ 
+                    local beam = hand:FindFirstChild("PrecisionLaser") or Instance.new("Beam", hand)
+                    if beam.Name ~= "PrecisionLaser" then
+                        beam.Name = "PrecisionLaser"
+                        beam.Attachment0 = attStart
+                        beam.Attachment1 = attEnd
+                        
+                        beam.Color = ColorSequence.new(Color3.fromRGB(255, 0, 0))
+                        beam.Width0 = 0.7 
+                        beam.Width1 = 0.7
+                        beam.LightEmission = 1 
+                        beam.LightInfluence = 0 
+                        beam.Transparency = NumberSequence.new(0)
+                        beam.Texture = "" 
+                        beam.FaceCamera = true
+                    end
+                    beam.Enabled = true
+                else
+                    local b = char:FindFirstChild("PrecisionLaser", true)
+                    if b then b.Enabled = false end
+                end
+ 
+                -- 3. Body Visibility & Hitbox Removal
+                for _, part in pairs(char:GetChildren()) do
+                    if part:IsA("BasePart") then
+                        if shouldRun and ValidParts[part.Name] then
+                            if part.Transparency ~= 0 then part.Transparency = 0 end
+                        else
+                            if part.Transparency ~= 1 then part.Transparency = 1 end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end)
+ 
